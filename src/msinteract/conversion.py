@@ -193,7 +193,7 @@ def mesh_directory_to_soil_column(directory: Union[str, PathLike], lexicon=None)
     return column
 
 
-def write_surface(surface: SurfaceProperties|PropertySet, parameters_file: Union[str, PathLike], lexicon=None):
+def write_surface(surface: SurfaceProperties|PropertySet, parameters_file: Union[str, PathLike], lexicon=None, strict=True):
     """Writes surface properties to MESH_parameters.txt file."""
     param = MeshParameters(parameters_file)
 
@@ -205,6 +205,8 @@ def write_surface(surface: SurfaceProperties|PropertySet, parameters_file: Union
         
         if not param.set(pname, prop.value):
             logger.warning(f"Property '{key}' could not be written to parameters file '{parameters_file}'.")
+            if strict:
+                raise ValueError(f"Property '{key}' could not be written to parameters file '{parameters_file}'.")
         logger.debug(f"Set parameter '{pname}' to value '{prop.value}' from surface property '{key}'")
 
     param.write(parameters_file)
