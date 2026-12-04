@@ -98,8 +98,56 @@ class MeshParameters:
                 return self._parse_value(node['value'])
         return None
 
+    def _find_commented(self, key):
+        """Returns (node, match) for the first commented-out row of `key` (e.g. '!HVEGLPOL  0.2'), or (None, None)."""
+        pattern = re.compile(r'^\s*!\s*' + re.escape(key) + r'(?:\s+([^!]*?))?\s*(!.*)?$')
+        for node in self.nodes:
+            if node['type'] == 'comment':
+                match = pattern.match(node['raw'].rstrip('\n'))
+                if match:
+                    return node, match
+        return None, None
+
+    def _uncomment(self, key):
+        """Turns a commented-out row of `key` back into an active parameter. Returns True if one was found."""
+        node, match = self._find_commented(key)
+        if node is None:
+            return False
+        inline_comment = match.group(2)
+        node.clear()
+        node.update({'type': 'param',
+                     'key': key,
+                     'value': match.group(1) or '',
+                     'comment': f" {inline_comment}" if inline_comment else ''})
+        return True
+
+    def comment_out(self, key):
+        """Comments out the active row of `key`, keeping its current value.
+
+        Returns True if the row is now commented out (including if it already was),
+        False if `key` does not appear in the file at all.
+        """
+        for node in self.nodes:
+            if node.get('type') == 'param' and node.get('key') == key:
+                raw = f"!{node['key'].ljust(17)} {node['value']}{node['comment']}\n"
+                node.clear()
+                node.update({'type': 'comment', 'raw': raw})
+                return True
+        return self._find_commented(key)[0] is not None
+
     def set(self, key, new_value):
-        """Sets a value, converting NumPy arrays back to space-separated strings."""
+        """Sets a value, converting NumPy arrays back to space-separated strings.
+
+        If `key` only appears as a commented-out row (e.g. '!HVEGLPOL  0.2'), that row is
+        uncommented and set. If `new_value` is None, the row is commented out instead.
+        Returns False if `key` does not appear in the file.
+        """
+        if new_value is None:
+            return self.comment_out(key)
+
+        if self.get(key) is None and not self._uncomment(key):
+            return False
+
         for node in self.nodes:
             if node.get('type') == 'param' and node.get('key') == key:
                 if is_namedtuple_instance(new_value):  # pre-convert named tuples to arrays
