@@ -194,7 +194,11 @@ def mesh_directory_to_soil_column(directory: Union[str, PathLike], lexicon=None)
 
 
 def write_surface(surface: SurfaceProperties|PropertySet, parameters_file: Union[str, PathLike], lexicon=None, strict=True):
-    """Writes surface properties to MESH_parameters.txt file."""
+    """Writes surface properties to MESH_parameters.txt file.
+
+    Parameters that are commented out in the file (e.g. '!HVEGLPOL  0.2') are uncommented and set.
+    A property with value None comments its parameter out instead.
+    """
     param = MeshParameters(parameters_file)
 
     for key, prop in surface.properties.items():
@@ -207,7 +211,10 @@ def write_surface(surface: SurfaceProperties|PropertySet, parameters_file: Union
             logger.warning(f"Property '{key}' could not be written to parameters file '{parameters_file}'.")
             if strict:
                 raise ValueError(f"Property '{key}' could not be written to parameters file '{parameters_file}'.")
-        logger.debug(f"Set parameter '{pname}' to value '{prop.value}' from surface property '{key}'")
+        elif prop.value is None:
+            logger.debug(f"Commented out parameter '{pname}' from surface property '{key}'")
+        else:
+            logger.debug(f"Set parameter '{pname}' to value '{prop.value}' from surface property '{key}'")
 
     param.write(parameters_file)
 
