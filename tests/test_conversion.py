@@ -11,7 +11,7 @@ from groundmodel.core.layer import Layer
 from groundmodel.core.column import SoilColumn
 from msinteract.parameters import MeshParameters
 from msinteract.vegetation import canopies, z0v
-from msinteract.conversion import write_surface, write_soil_column
+from msinteract.conversion import write_surface, write_surface_to_directory, write_soil_column
 
 package = "msinteract.data"
 
@@ -62,6 +62,18 @@ def test_write_surface():
         assert type(changed_params.get("vf")) == type(changed_params.get("z0v"))
         assert changed_params.get("hsnowscheme") == "ES"
         assert type(changed_params.get("hsnowscheme")) == type(changed_params.get("hsnowmetamo"))
+
+
+def test_write_surface_to_directory_vf_tundra():
+    with package_data_context(surface_files) as tmpdir:
+        surface = SurfaceProperties([Property("svs2::vf", canopies(tundra=1))], name="tundra_site")
+        write_surface_to_directory(surface, tmpdir)
+
+        vf = MeshParameters(tmpdir / "MESH_parameters.txt").get("vf")
+        assert len(vf) == 26
+        assert vf[21] == 1.0  # tundra is column 22
+        assert vf.sum() == 1.0  # all other land cover types zeroed (template had shor_gr=1.0)
+        assert vf.dtype == float
 
 
 def test_write_surface_uncomments_parameter():
