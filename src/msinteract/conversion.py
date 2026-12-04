@@ -38,7 +38,7 @@ def _write_to_soil_levels(thicknesses, soil_levels_file):
     return True
 
 
-def _write_to_parameters(soil_column: SoilColumn, parameters_file: Union[str, PathLike], current_thicknesses: list[float]):
+def _write_to_parameters(soil_column: SoilColumn, parameters_file: Union[str, PathLike], current_thicknesses: list[float], round_decimals: Optional[int] = 3):
     """ Write values to svs2 MESH_parameters file, will only write parameters in svs2:: domain."""
     soil_column = filter_column_by_domain(soil_column, "svs2")  # only keep properties relevant to MESH-SVS2
     column_props = soil_column.properties()
@@ -51,6 +51,8 @@ def _write_to_parameters(soil_column: SoilColumn, parameters_file: Union[str, Pa
     for param in params.keys():
         if f"svs2::{param}" in column_props:
             value = soil_column.get_property(f"svs2::{param}")
+            if round_decimals is not None:
+                value = np.round(value, decimals=round_decimals)
             params.set(param, value)
             logger.debug(f"Set parameter '{param}' to value '{value}' from soil column property 'svs2::{param}'")
 
@@ -182,3 +184,4 @@ def mesh_directory_to_soil_column(directory: Union[str, PathLike], lexicon=None)
     column = apply_semantic_roles(column, lexicon=lexicon)  
 
     return column
+
